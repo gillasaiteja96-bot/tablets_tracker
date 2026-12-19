@@ -28,6 +28,16 @@
         "instructions": "1 hour gap and dairy product 2 hour gap",
         "active": true,
         "created_at": "2026-12-19T14:17:16"
+      },
+      {
+        "id": "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1",
+        "name": "Calcium",
+        "slots": [
+          "Afternoon"
+        ],
+        "instructions": "After lunch",
+        "active": true,
+        "created_at": "2026-12-19T14:17:32"
       }
     ]
   },
