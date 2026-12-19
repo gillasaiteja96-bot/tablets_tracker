@@ -115,6 +115,17 @@
           "Afternoon": false,
           "Night": false
         }
+      },
+      {
+        "id": "84e1d834-b2d9-47c9-81ab-6e477d6126bf",
+        "name": "Calcium",
+        "description": "After lunch",
+        "active": true,
+        "schedule": {
+          "Morning": false,
+          "Afternoon": true,
+          "Night": false
+        }
       }
     ],
     "fae84c7c-0cb0-4add-9448-61a884921acd": [
