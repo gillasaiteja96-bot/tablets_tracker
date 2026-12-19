@@ -802,18 +802,16 @@ with manage_tab:
 
         add_clicked = st.form_submit_button("Add Tablet")
 
+        
         if add_clicked:
 
             if not new_name.strip():
-
                 st.warning("Enter a tablet name.")
 
             elif not new_schedule:
-
                 st.warning("Select at least one schedule.")
 
             else:
-
                 new_tablet = {
                     "id": str(uuid.uuid4()),
                     "name": new_name.strip(),
@@ -830,6 +828,13 @@ with manage_tab:
                     []
                 )
 
-                data["tablets"][selected_member_id].append(new_tablet)
+                data["tablets"][selected_member_id].append(
+                    new_tablet
+                )
 
-                if commit_d
+                if commit_data():
+                    st.success("Tablet added successfully.")
+                    st.rerun()
+                else:
+                    st.error(st.session_state.save_error)
+                    
