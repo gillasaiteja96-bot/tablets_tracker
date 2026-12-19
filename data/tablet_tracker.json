@@ -18,6 +18,17 @@
           "Afternoon": false,
           "Night": false
         }
+      },
+      {
+        "id": "663e1d77-8514-4089-a395-50ff992736b7",
+        "name": "Iron",
+        "description": "1 hour gap for food and 2 hour gap for dairy products",
+        "active": true,
+        "schedule": {
+          "Morning": true,
+          "Afternoon": false,
+          "Night": false
+        }
       }
     ]
   },
