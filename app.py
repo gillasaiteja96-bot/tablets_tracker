@@ -219,7 +219,7 @@ def status_for(data, mid, tid, day, slot):
 
 def render_daily(data, member):
     st.subheader("Daily checklist")
-    chosen_day = st.date_input("Scheduled date", value=date.today(), key="daily_date")
+    chosen_day = st.date_input("Scheduled date", value=datetime.now(ZoneInfo("Asia/Kolkata")).date(), key="daily_date")
     tablets = get_member_tablets(data, member["id"], active_only=True)
     if not tablets:
         st.info("No active tablets yet. Add a tablet under Manage Tablets.")
