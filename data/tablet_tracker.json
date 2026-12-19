@@ -38,6 +38,16 @@
         "instructions": "After lunch",
         "active": true,
         "created_at": "2026-12-19T14:17:32"
+      },
+      {
+        "id": "14cb078b-8832-4004-a628-ec928b039e30",
+        "name": "Calcium",
+        "slots": [
+          "Night"
+        ],
+        "instructions": "After dinner",
+        "active": true,
+        "created_at": "2026-12-19T14:17:44"
       }
     ]
   },
