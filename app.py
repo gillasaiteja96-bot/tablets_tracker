@@ -880,4 +880,5 @@ st.divider()
 st.caption(
     "💾 Data is stored in your GitHub JSON file. "
     "This application records the marks entered by users. "
-    "Follow the prescr
+    "Follow the prescribed medication schedule from your doctor."
+)
