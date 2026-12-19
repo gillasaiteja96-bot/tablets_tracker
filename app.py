@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 
 # ============================================================
-# PAGE CONFIGURATION
+# CONFIGURATION
 # ============================================================
 
 st.set_page_config(
@@ -20,7 +20,6 @@ st.set_page_config(
 )
 
 st.title("💊 Family Tablet Tracker")
-st.caption("Manage family tablets and track daily status updates.")
 
 SLOTS = ["Morning", "Afternoon", "Night"]
 TIMEZONE = ZoneInfo("Asia/Kolkata")
@@ -42,7 +41,6 @@ def empty_data():
 
 # ============================================================
 # NORMALIZE DATA
-# Supports older JSON files without descriptions.
 # ============================================================
 
 def normalize_data(data):
@@ -64,6 +62,7 @@ def normalize_data(data):
     if not isinstance(data["records"], dict):
         data["records"] = {}
 
+    # Normalize family members
     normalized_members = []
 
     for member in data["members"]:
@@ -77,10 +76,12 @@ def normalize_data(data):
         elif isinstance(member, dict):
             member.setdefault("id", str(uuid.uuid4()))
             member.setdefault("name", "Unnamed")
+            member["id"] = str(member["id"])
             normalized_members.append(member)
 
     data["members"] = normalized_members
 
+    # Normalize tablet lists
     for member in data["members"]:
 
         member_id = str(member["id"])
@@ -98,6 +99,8 @@ def normalize_data(data):
             tablet.setdefault("description", "")
             tablet.setdefault("active", True)
 
+            tablet["id"] = str(tablet["id"])
+
             schedule = tablet.get("schedule", {})
 
             if isinstance(schedule, list):
@@ -113,6 +116,31 @@ def normalize_data(data):
                 slot: bool(schedule.get(slot, False))
                 for slot in SLOTS
             }
+
+    # Normalize record keys to strings
+    normalized_records = {}
+
+    for day_key, day_records in data["records"].items():
+
+        if not isinstance(day_records, dict):
+            continue
+
+        normalized_day = {}
+
+        for member_id, member_records in day_records.items():
+
+            if isinstance(member_records, dict):
+                normalized_day[str(member_id)] = {
+                    str(tablet_id): slots
+                    for tablet_id, slots in member_records.items()
+                    if isinstance(slots, dict)
+                }
+
+        normalized_records[str(day_key)] = normalized_day
+
+    data["records"] = normalized_records
+
+    data["schema_version"] = 2
 
     return data
 
@@ -135,7 +163,7 @@ def github_settings():
 
     except Exception:
 
-        st.error("GitHub configuration is missing.")
+        st.error("GitHub Secrets configuration is missing.")
 
         st.code(
             '[github]\n'
@@ -171,7 +199,7 @@ def github_api_url():
 
 
 # ============================================================
-# LOAD DATA FROM GITHUB
+# LOAD FROM GITHUB
 # ============================================================
 
 def load_from_github():
@@ -194,23 +222,23 @@ def load_from_github():
 
         file_info = response.json()
 
-        decoded_content = base64.b64decode(
+        raw_content = base64.b64decode(
             file_info["content"]
         ).decode("utf-8")
 
-        loaded_data = json.loads(decoded_content)
+        loaded_data = json.loads(raw_content)
 
         return normalize_data(loaded_data), file_info["sha"]
 
     except Exception as error:
 
-        st.error(f"Unable to load GitHub data: {error}")
+        st.error(f"GitHub loading error: {error}")
 
         return None, None
 
 
 # ============================================================
-# SAVE DATA TO GITHUB
+# SAVE TO GITHUB
 # ============================================================
 
 def save_to_github(data, expected_sha):
@@ -238,24 +266,23 @@ def save_to_github(data, expected_sha):
             return (
                 False,
                 None,
-                "The GitHub file was changed by another user. "
-                "Reload the app before making another update. "
-                "Your unsaved change was not written."
+                "GitHub data has changed since this app loaded it. "
+                "Reload the app before trying again."
             )
 
         content = json.dumps(
-            data,
+            normalize_data(data),
             ensure_ascii=False,
             indent=2
         )
 
-        encoded_content = base64.b64encode(
+        encoded = base64.b64encode(
             content.encode("utf-8")
         ).decode("utf-8")
 
         payload = {
             "message": "Update family tablet tracker",
-            "content": encoded_content,
+            "content": encoded,
             "branch": config["branch"]
         }
 
@@ -307,30 +334,27 @@ if "save_error" not in st.session_state:
 
 def commit_data():
 
-    current_data = st.session_state.tracker_data
-    expected_sha = st.session_state.github_sha
-
     success, new_sha, error = save_to_github(
-        current_data,
-        expected_sha
+        st.session_state.tracker_data,
+        st.session_state.github_sha
     )
 
     if success:
 
         st.session_state.github_sha = new_sha
-        st.session_state.save_message = "Changes saved successfully."
+        st.session_state.save_message = "Saved successfully to GitHub."
         st.session_state.save_error = ""
 
         return True
 
-    st.session_state.save_error = error
     st.session_state.save_message = ""
+    st.session_state.save_error = error
 
     return False
 
 
 # ============================================================
-# TIMESTAMP HELPERS
+# TIME HELPERS
 # ============================================================
 
 def current_timestamp():
@@ -340,15 +364,15 @@ def current_timestamp():
     )
 
 
-def format_timestamp(timestamp):
+def format_timestamp(value):
 
-    if not timestamp:
+    if not value:
         return "Time unavailable"
 
     try:
 
         parsed = datetime.fromisoformat(
-            str(timestamp).replace("Z", "+00:00")
+            str(value).replace("Z", "+00:00")
         )
 
         if parsed.tzinfo is None:
@@ -361,7 +385,27 @@ def format_timestamp(timestamp):
         )
 
     except Exception:
-        return str(timestamp)
+        return str(value)
+
+
+def timestamp_sort_value(value):
+
+    if not value:
+        return ""
+
+    try:
+
+        parsed = datetime.fromisoformat(
+            str(value).replace("Z", "+00:00")
+        )
+
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=TIMEZONE)
+
+        return parsed.timestamp()
+
+    except Exception:
+        return 0
 
 
 # ============================================================
@@ -373,7 +417,7 @@ def get_status_entry(day, member_id, tablet_id, slot):
     entry = (
         st.session_state.tracker_data
         .get("records", {})
-        .get(day, {})
+        .get(str(day), {})
         .get(str(member_id), {})
         .get(str(tablet_id), {})
         .get(slot, False)
@@ -393,11 +437,11 @@ def set_status(day, member_id, tablet_id, slot, taken):
 
     records = st.session_state.tracker_data["records"]
 
-    records.setdefault(day, {})
-    records[day].setdefault(str(member_id), {})
-    records[day][str(member_id)].setdefault(str(tablet_id), {})
+    records.setdefault(str(day), {})
+    records[str(day)].setdefault(str(member_id), {})
+    records[str(day)][str(member_id)].setdefault(str(tablet_id), {})
 
-    records[day][str(member_id)][str(tablet_id)][slot] = {
+    records[str(day)][str(member_id)][str(tablet_id)][slot] = {
         "taken": bool(taken),
         "updated_at": current_timestamp()
     }
@@ -413,16 +457,14 @@ def checkbox_changed(
     widget_key
 ):
 
-    new_value = bool(
-        st.session_state.get(widget_key, False)
-    )
+    value = bool(st.session_state.get(widget_key, False))
 
     set_status(
         day,
         member_id,
         tablet_id,
         slot,
-        new_value
+        value
     )
 
 
@@ -436,48 +478,42 @@ with st.sidebar.expander("➕ Add Family Member"):
 
     with st.form("add_member_form"):
 
-        new_member_name = st.text_input(
-            "Family member name"
-        )
+        member_name = st.text_input("Family member name")
 
-        add_member_clicked = st.form_submit_button(
-            "Add Member"
-        )
+        if st.form_submit_button("Add Member"):
 
-        if add_member_clicked:
+            if not member_name.strip():
 
-            if not new_member_name.strip():
-
-                st.warning("Please enter a name.")
+                st.warning("Enter a member name.")
 
             else:
 
-                existing_names = [
-                    member["name"].strip().lower()
-                    for member in st.session_state.tracker_data["members"]
+                existing = [
+                    m["name"].strip().lower()
+                    for m in st.session_state.tracker_data["members"]
                 ]
 
-                if new_member_name.strip().lower() in existing_names:
+                if member_name.strip().lower() in existing:
 
-                    st.warning("This family member already exists.")
+                    st.warning("Member already exists.")
 
                 else:
 
-                    new_member_id = str(uuid.uuid4())
+                    new_id = str(uuid.uuid4())
 
                     st.session_state.tracker_data["members"].append({
-                        "id": new_member_id,
-                        "name": new_member_name.strip()
+                        "id": new_id,
+                        "name": member_name.strip()
                     })
 
-                    st.session_state.tracker_data["tablets"][new_member_id] = []
+                    st.session_state.tracker_data["tablets"][new_id] = []
 
                     if commit_data():
                         st.rerun()
 
 
 if st.sidebar.button(
-    "🔄 Reload Latest GitHub Data",
+    "🔄 Reload Latest Data",
     use_container_width=True
 ):
 
@@ -515,52 +551,38 @@ st.sidebar.download_button(
 )
 
 uploaded_backup = st.sidebar.file_uploader(
-    "Restore from JSON backup",
+    "Restore JSON Backup",
     type=["json"]
 )
 
 if uploaded_backup is not None:
 
-    if st.sidebar.button(
-        "Restore Backup",
-        use_container_width=True
-    ):
+    if st.sidebar.button("Restore Backup"):
 
         try:
 
-            restored_data = json.load(uploaded_backup)
-            restored_data = normalize_data(restored_data)
+            restored = normalize_data(
+                json.load(uploaded_backup)
+            )
 
-            latest_data, latest_sha = load_from_github()
+            _, latest_sha = load_from_github()
 
-            if latest_data is None:
+            st.session_state.tracker_data = restored
+            st.session_state.github_sha = latest_sha
 
-                st.sidebar.error(
-                    "Could not check the latest GitHub data."
-                )
-
+            if commit_data():
+                st.sidebar.success("Backup restored.")
+                st.rerun()
             else:
-
-                st.session_state.tracker_data = restored_data
-                st.session_state.github_sha = latest_sha
-
-                if commit_data():
-                    st.sidebar.success("Backup restored.")
-                    st.rerun()
-                else:
-                    st.sidebar.error(
-                        st.session_state.save_error
-                    )
+                st.sidebar.error(st.session_state.save_error)
 
         except Exception as error:
 
-            st.sidebar.error(
-                f"Invalid backup file: {error}"
-            )
+            st.sidebar.error(f"Restore failed: {error}")
 
 
 # ============================================================
-# SAVE STATUS
+# SAVE MESSAGES
 # ============================================================
 
 if st.session_state.save_message:
@@ -571,7 +593,7 @@ if st.session_state.save_error:
 
 
 # ============================================================
-# MAIN DATA
+# MAIN MEMBER SELECTION
 # ============================================================
 
 data = st.session_state.tracker_data
@@ -579,37 +601,36 @@ members = data["members"]
 
 if not members:
 
-    st.info(
-        "Add your first family member using the sidebar."
-    )
-
+    st.info("Add a family member using the sidebar.")
     st.stop()
 
 
-# ============================================================
-# MAIN MEMBER SELECTION
-# ============================================================
-
-member_options = {
-    member["name"]: str(member["id"])
+# Use IDs internally, so duplicate names do not mix records.
+member_labels = [
+    f"{member['name']} ({str(member['id'])[:6]})"
     for member in members
+]
+
+member_by_label = {
+    label: member
+    for label, member in zip(member_labels, members)
 }
 
-member_names = list(member_options.keys())
+if "selected_member_label" not in st.session_state:
+    st.session_state.selected_member_label = member_labels[0]
 
-if "selected_person" not in st.session_state:
-    st.session_state.selected_person = member_names[0]
+if st.session_state.selected_member_label not in member_labels:
+    st.session_state.selected_member_label = member_labels[0]
 
-if st.session_state.selected_person not in member_names:
-    st.session_state.selected_person = member_names[0]
-
-selected_person_name = st.selectbox(
+selected_label = st.selectbox(
     "Select Family Member",
-    member_names,
-    key="selected_person"
+    member_labels,
+    key="selected_member_label"
 )
 
-selected_member_id = member_options[selected_person_name]
+selected_member = member_by_label[selected_label]
+selected_member_id = str(selected_member["id"])
+selected_person_name = selected_member["name"]
 
 
 # ============================================================
@@ -629,9 +650,7 @@ daily_tab, manage_tab, history_tab = st.tabs([
 
 with daily_tab:
 
-    st.subheader(
-        f"Daily Checklist — {selected_person_name}"
-    )
+    st.subheader(f"Daily Checklist — {selected_person_name}")
 
     selected_day = st.date_input(
         "Select date",
@@ -641,125 +660,116 @@ with daily_tab:
 
     day_key = selected_day.isoformat()
 
-    member_tablets = data["tablets"].get(
-        selected_member_id,
-        []
-    )
+    tablets = data["tablets"].get(selected_member_id, [])
 
     active_tablets = [
-        tablet for tablet in member_tablets
+        tablet for tablet in tablets
         if tablet.get("active", True)
     ]
 
+    total = 0
+    taken_count = 0
+
+    for tablet in active_tablets:
+
+        for slot in SLOTS:
+
+            if tablet["schedule"].get(slot, False):
+
+                total += 1
+
+                taken, _ = get_status_entry(
+                    day_key,
+                    selected_member_id,
+                    tablet["id"],
+                    slot
+                )
+
+                if taken:
+                    taken_count += 1
+
+    pending_count = total - taken_count
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric("Total", total)
+    col2.metric("Taken", taken_count)
+    col3.metric("Pending", pending_count)
+
+    percentage = (
+        taken_count / total * 100
+        if total else 0
+    )
+
+    st.progress(
+        percentage / 100,
+        text=f"Completion: {percentage:.1f}%"
+    )
+
+    st.divider()
+
     if not active_tablets:
 
-        st.info(
-            "No active tablets. Add a tablet in Manage Tablets."
-        )
+        st.info("No active tablets. Add tablets in Manage Tablets.")
 
-    else:
+    for tablet in active_tablets:
 
-        total_slots = 0
-        taken_slots = 0
-        pending_slots = 0
+        tablet_id = str(tablet["id"])
 
-        for tablet in active_tablets:
+        scheduled = [
+            slot for slot in SLOTS
+            if tablet["schedule"].get(slot, False)
+        ]
 
-            for slot in SLOTS:
+        if not scheduled:
+            continue
 
-                if tablet["schedule"].get(slot, False):
+        with st.container(border=True):
 
-                    total_slots += 1
+            st.markdown(f"### 💊 {tablet['name']}")
 
-                    taken, _ = get_status_entry(
-                        day_key,
-                        selected_member_id,
-                        tablet["id"],
-                        slot
-                    )
-
-                    if taken:
-                        taken_slots += 1
-                    else:
-                        pending_slots += 1
-
-        completion = (
-            (taken_slots / total_slots) * 100
-            if total_slots else 0
-        )
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric("Total", total_slots)
-        col2.metric("Taken", taken_slots)
-        col3.metric("Pending", pending_slots)
-
-        st.progress(
-            completion / 100,
-            text=f"Completion: {completion:.1f}%"
-        )
-
-        st.divider()
-
-        for tablet in active_tablets:
-
-            tablet_id = str(tablet["id"])
-            tablet_name = tablet["name"]
             description = tablet.get("description", "").strip()
 
-            scheduled_slots = [
-                slot for slot in SLOTS
-                if tablet["schedule"].get(slot, False)
-            ]
+            if description:
+                st.caption(f"📝 {description}")
 
-            if not scheduled_slots:
-                continue
+            columns = st.columns(len(scheduled))
 
-            with st.container(border=True):
+            for index, slot in enumerate(scheduled):
 
-                st.markdown(f"### 💊 {tablet_name}")
+                taken, updated_at = get_status_entry(
+                    day_key,
+                    selected_member_id,
+                    tablet_id,
+                    slot
+                )
 
-                if description:
-                    st.caption(f"📝 {description}")
+                widget_key = (
+                    f"status_{day_key}_"
+                    f"{selected_member_id}_"
+                    f"{tablet_id}_{slot}"
+                )
 
-                columns = st.columns(len(scheduled_slots))
+                with columns[index]:
 
-                for index, slot in enumerate(scheduled_slots):
-
-                    taken, updated_at = get_status_entry(
-                        day_key,
-                        selected_member_id,
-                        tablet_id,
-                        slot
-                    )
-
-                    widget_key = (
-                        f"check_{day_key}_"
-                        f"{selected_member_id}_"
-                        f"{tablet_id}_{slot}"
-                    )
-
-                    with columns[index]:
-
-                        st.checkbox(
+                    st.checkbox(
+                        slot,
+                        value=taken,
+                        key=widget_key,
+                        on_change=checkbox_changed,
+                        args=(
+                            day_key,
+                            selected_member_id,
+                            tablet_id,
                             slot,
-                            value=taken,
-                            key=widget_key,
-                            on_change=checkbox_changed,
-                            args=(
-                                day_key,
-                                selected_member_id,
-                                tablet_id,
-                                slot,
-                                widget_key
-                            )
+                            widget_key
                         )
+                    )
 
-                        if updated_at:
-                            st.caption(
-                                "Updated: "
-                                + format_timestamp(updated_at)
-                            )
+                    if updated_at:
+                        st.caption(
+                            "Updated: " + format_timestamp(updated_at)
+                        )
 
 
 # ============================================================
@@ -768,57 +778,49 @@ with daily_tab:
 
 with manage_tab:
 
-    st.subheader(
-        f"Manage Tablets — {selected_person_name}"
-    )
-
-    
-    # --------------------------------------------------------
-    # ADD TABLET
-    # --------------------------------------------------------
+    st.subheader(f"Manage Tablets — {selected_person_name}")
 
     st.markdown("### ➕ Add New Tablet")
 
     with st.form("add_tablet_form"):
 
-        tablet_name = st.text_input(
+        new_name = st.text_input(
             "Tablet name",
             placeholder="Example: Vitamin D"
         )
 
-        tablet_description = st.text_area(
+        new_description = st.text_area(
             "Tablet description",
-            placeholder="Enter tablet purpose or other details.",
-            help="Optional. You can edit this description later."
+            placeholder="Purpose, dosage notes or other details"
         )
 
-        tablet_schedule = st.multiselect(
-            "Select schedule",
+        new_schedule = st.multiselect(
+            "Schedule",
             SLOTS,
             default=["Morning"]
         )
 
-        add_tablet_clicked = st.form_submit_button(
-            "➕ Add Tablet"
-        )
+        add_clicked = st.form_submit_button("Add Tablet")
 
-        if add_tablet_clicked:
+        if add_clicked:
 
-            if not tablet_name.strip():
-                st.warning("Please enter the tablet name.")
+            if not new_name.strip():
 
-            elif not tablet_schedule:
-                st.warning("Please select at least one schedule.")
+                st.warning("Enter a tablet name.")
+
+            elif not new_schedule:
+
+                st.warning("Select at least one schedule.")
 
             else:
 
                 new_tablet = {
                     "id": str(uuid.uuid4()),
-                    "name": tablet_name.strip(),
-                    "description": tablet_description.strip(),
+                    "name": new_name.strip(),
+                    "description": new_description.strip(),
                     "active": True,
                     "schedule": {
-                        slot: slot in tablet_schedule
+                        slot: slot in new_schedule
                         for slot in SLOTS
                     }
                 }
@@ -828,17 +830,6 @@ with manage_tab:
                     []
                 )
 
-                data["tablets"][selected_member_id].append(
-                    new_tablet
-                )
+                data["tablets"][selected_member_id].append(new_tablet)
 
-                if commit_data():
-                    st.success(
-                        f"{tablet_name.strip()} added successfully."
-                    )
-                    st.rerun()
-                else:
-                    st.error(st.session_state.save_error)
-
-    st.divider()
-    
+                if commit_d
