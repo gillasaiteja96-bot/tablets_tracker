@@ -7,6 +7,19 @@
       "active": true
     }
   ],
-  "tablets": {},
+  "tablets": {
+    "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": [
+      {
+        "id": "1e03f042-6ad5-4665-9f30-2efdfdd1bed5",
+        "name": "Domaxy",
+        "slots": [
+          "Morning"
+        ],
+        "instructions": "Before food",
+        "active": true,
+        "created_at": "2026-12-19T14:16:43"
+      }
+    ]
+  },
   "records": {}
 }
