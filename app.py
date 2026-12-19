@@ -772,6 +772,7 @@ with manage_tab:
         f"Manage Tablets — {selected_person_name}"
     )
 
+    
     # --------------------------------------------------------
     # ADD TABLET
     # --------------------------------------------------------
@@ -787,10 +788,7 @@ with manage_tab:
 
         tablet_description = st.text_area(
             "Tablet description",
-            placeholder=(
-                "Enter details such as purpose, dosage notes, "
-                "or other instructions."
-            ),
+            placeholder="Enter tablet purpose or other details.",
             help="Optional. You can edit this description later."
         )
 
@@ -807,11 +805,9 @@ with manage_tab:
         if add_tablet_clicked:
 
             if not tablet_name.strip():
-
                 st.warning("Please enter the tablet name.")
 
             elif not tablet_schedule:
-
                 st.warning("Please select at least one schedule.")
 
             else:
@@ -819,4 +815,30 @@ with manage_tab:
                 new_tablet = {
                     "id": str(uuid.uuid4()),
                     "name": tablet_name.strip(),
-           
+                    "description": tablet_description.strip(),
+                    "active": True,
+                    "schedule": {
+                        slot: slot in tablet_schedule
+                        for slot in SLOTS
+                    }
+                }
+
+                data["tablets"].setdefault(
+                    selected_member_id,
+                    []
+                )
+
+                data["tablets"][selected_member_id].append(
+                    new_tablet
+                )
+
+                if commit_data():
+                    st.success(
+                        f"{tablet_name.strip()} added successfully."
+                    )
+                    st.rerun()
+                else:
+                    st.error(st.session_state.save_error)
+
+    st.divider()
+    
