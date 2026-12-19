@@ -40,6 +40,17 @@
           "Afternoon": true,
           "Night": true
         }
+      },
+      {
+        "id": "9811825c-f108-46df-8a7a-0731143d3f31",
+        "name": "D3",
+        "description": "After food",
+        "active": true,
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": true
+        }
       }
     ]
   },
