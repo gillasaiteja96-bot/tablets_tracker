@@ -224,6 +224,10 @@
           "Night": {
             "taken": true,
             "updated_at": "2026-12-19T22:34:46+05:30"
+          },
+          "Afternoon": {
+            "taken": true,
+            "updated_at": "2026-12-19T22:34:48+05:30"
           }
         }
       }
@@ -566,6 +570,19 @@
       "slot": "Night",
       "taken": true,
       "updated_at": "2026-12-19T22:34:46+05:30",
+      "legacy": false
+    },
+    {
+      "id": "0b903f06-c309-42d1-af17-7ccf959e3c0f",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "355db425-19ff-4c67-bc8e-14a06cbb2f85",
+      "member_name": "Hema",
+      "tablet_name": "Calcium",
+      "description": "After food",
+      "scheduled_date": "2026-12-14",
+      "slot": "Afternoon",
+      "taken": true,
+      "updated_at": "2026-12-19T22:34:48+05:30",
       "legacy": false
     }
   ]
