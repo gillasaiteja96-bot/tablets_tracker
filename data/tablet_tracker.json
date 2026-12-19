@@ -24,9 +24,7 @@
         "description": "1 hour gap for food and 2 hour gap for dairy products",
         "active": true,
         "schedule": [
-          "Morning",
-          "Afternoon",
-          "Night"
+          "Morning"
         ]
       },
       {
