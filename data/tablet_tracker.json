@@ -113,6 +113,12 @@
             "taken": true,
             "updated_at": "2026-12-19T22:08:34+05:30"
           }
+        },
+        "9811825c-f108-46df-8a7a-0731143d3f31": {
+          "Night": {
+            "taken": true,
+            "updated_at": "2026-12-20T00:48:59+05:30"
+          }
         }
       }
     },
@@ -635,6 +641,19 @@
       "slot": "Night",
       "taken": true,
       "updated_at": "2026-12-19T22:35:32+05:30",
+      "legacy": false
+    },
+    {
+      "id": "f71c4bdb-711f-42c1-981d-30031d2467e8",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "9811825c-f108-46df-8a7a-0731143d3f31",
+      "member_name": "Hema",
+      "tablet_name": "D3",
+      "description": "After food",
+      "scheduled_date": "2026-12-19",
+      "slot": "Night",
+      "taken": true,
+      "updated_at": "2026-12-20T00:48:59+05:30",
       "legacy": false
     }
   ]
