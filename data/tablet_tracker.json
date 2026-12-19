@@ -15,9 +15,7 @@
         "description": "Before breakfast",
         "active": true,
         "schedule": [
-          "Morning",
-          "Afternoon",
-          "Night"
+          "Morning"
         ]
       },
       {
