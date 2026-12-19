@@ -43,8 +43,6 @@
         "description": "After food",
         "active": true,
         "schedule": [
-          "Morning",
-          "Afternoon",
           "Night"
         ]
       }
