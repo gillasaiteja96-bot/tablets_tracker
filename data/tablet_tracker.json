@@ -29,6 +29,17 @@
           "Afternoon": false,
           "Night": false
         }
+      },
+      {
+        "id": "355db425-19ff-4c67-bc8e-14a06cbb2f85",
+        "name": "Calcium",
+        "description": "After food",
+        "active": true,
+        "schedule": {
+          "Morning": false,
+          "Afternoon": true,
+          "Night": true
+        }
       }
     ]
   },
