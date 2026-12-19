@@ -18,6 +18,16 @@
         "instructions": "Before food",
         "active": true,
         "created_at": "2026-12-19T14:16:43"
+      },
+      {
+        "id": "4ec11c27-e66e-4cac-8ff7-9575882fb9ae",
+        "name": "Iron",
+        "slots": [
+          "Morning"
+        ],
+        "instructions": "1 hour gap and dairy product 2 hour gap",
+        "active": true,
+        "created_at": "2026-12-19T14:17:16"
       }
     ]
   },
