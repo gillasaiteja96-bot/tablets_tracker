@@ -48,6 +48,16 @@
         "instructions": "After dinner",
         "active": true,
         "created_at": "2026-12-19T14:17:44"
+      },
+      {
+        "id": "30f46362-3b93-4bad-8178-a54af6b28145",
+        "name": "D3",
+        "slots": [
+          "Night"
+        ],
+        "instructions": "After dinner",
+        "active": true,
+        "created_at": "2026-12-19T14:17:55"
       }
     ]
   },
