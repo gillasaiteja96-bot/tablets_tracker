@@ -1,884 +1,757 @@
-import base64
-import json
-import uuid
-from datetime import date, datetime, timedelta
-
-import pandas as pd
-import requests
 import streamlit as st
+import requests
+import json
+import base64
+import uuid
+from datetime import datetime, date
+from zoneinfo import ZoneInfo
+from urllib.parse import quote
 
-# --------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
 
 st.set_page_config(
-    page_title="Daily Tablet Tracker",
+    page_title="Family Tablet Tracker",
     page_icon="💊",
     layout="wide"
 )
 
-API = "https://api.github.com"
-DATA_PATH = "data/tablet_tracker.json"
+st.title("💊 Family Tablet Tracker")
+st.caption("Track daily tablets and view when each status was updated.")
+
 SLOTS = ["Morning", "Afternoon", "Night"]
+TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+GITHUB_FILE_PATH = "data/tablet_tracker.json"
 
 
-# --------------------------------------------------
-# GITHUB CONFIGURATION
-# --------------------------------------------------
-
-def github_config():
-    try:
-        cfg = st.secrets["github"]
-
-        return {
-            "owner": cfg["owner"],
-            "repo": cfg["repo"],
-            "branch": cfg.get("branch", "main"),
-            "token": cfg["token"]
-        }
-
-    except Exception:
-        st.error("GitHub Secrets configuration is missing.")
-        st.stop()
-
-
-def headers(cfg):
-    return {
-        "Authorization": f"Bearer {cfg['token']}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28"
-    }
-
-
-def github_url(cfg):
-    return (
-        f"{API}/repos/{cfg['owner']}/"
-        f"{cfg['repo']}/contents/{DATA_PATH}"
-    )
-
-
-# --------------------------------------------------
+# ============================================================
 # DEFAULT DATA
-# --------------------------------------------------
+# ============================================================
 
 def empty_data():
     return {
-        "version": 1,
+        "schema_version": 2,
         "members": [],
         "tablets": {},
         "records": {}
     }
 
 
-# --------------------------------------------------
-# LOAD DATA FROM GITHUB
-# --------------------------------------------------
+# ============================================================
+# GITHUB CONFIGURATION
+# ============================================================
 
-def load_data(cfg):
+def github_settings():
+    try:
+        settings = st.secrets["github"]
 
-    response = requests.get(
-        github_url(cfg),
-        headers=headers(cfg),
-        params={"ref": cfg["branch"]},
-        timeout=30
-    )
+        return {
+            "owner": settings["owner"],
+            "repo": settings["repo"],
+            "branch": settings.get("branch", "main"),
+            "token": settings["token"]
+        }
 
-    if response.status_code == 404:
-        return empty_data(), None
-
-    if not response.ok:
-        raise Exception(
-            f"GitHub loading failed: {response.status_code} "
-            f"{response.text[:300]}"
+    except Exception:
+        st.error(
+            "GitHub configuration is missing. "
+            "Please check your Streamlit Secrets."
         )
-
-    result = response.json()
-
-    content = base64.b64decode(
-        result["content"]
-    ).decode("utf-8")
-
-    return json.loads(content), result["sha"]
-
-
-# --------------------------------------------------
-# SAVE DATA TO GITHUB
-# --------------------------------------------------
-
-def save_data(cfg, data, expected_sha):
-
-    # Check latest GitHub version before saving.
-    latest_data, latest_sha = load_data(cfg)
-
-    if latest_sha != expected_sha:
-        raise Exception(
-            "The GitHub file was changed by another session. "
-            "Please reload the latest data before saving."
+        st.code(
+            '[github]\n'
+            'owner = "YOUR_GITHUB_USERNAME"\n'
+            'repo = "YOUR_REPOSITORY_NAME"\n'
+            'branch = "main"\n'
+            'token = "YOUR_GITHUB_TOKEN"'
         )
+        st.stop()
 
-    content = json.dumps(
-        data,
-        ensure_ascii=False,
-        indent=4
-    )
 
-    encoded = base64.b64encode(
-        content.encode("utf-8")
-    ).decode("ascii")
+def github_headers():
+    config = github_settings()
 
-    payload = {
-        "message": (
-            "Update tablet tracker - "
-            + datetime.now().strftime("%Y-%m-%d %H:%M")
-        ),
-        "content": encoded,
-        "branch": cfg["branch"]
+    return {
+        "Authorization": f"Bearer {config['token']}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
     }
 
-    if expected_sha:
-        payload["sha"] = expected_sha
 
-    response = requests.put(
-        github_url(cfg),
-        headers=headers(cfg),
-        json=payload,
-        timeout=30
-    )
-
-    if not response.ok:
-        raise Exception(
-            f"GitHub save failed: {response.status_code} "
-            f"{response.text[:400]}"
-        )
-
-    new_sha = response.json()["content"]["sha"]
-
-    st.session_state["data"] = data
-    st.session_state["file_sha"] = new_sha
-
-    return new_sha
-
-
-# --------------------------------------------------
-# SAVE HELPER
-# --------------------------------------------------
-
-def commit(data, cfg):
-
-    sha = st.session_state.get("file_sha")
-
-    save_data(cfg, data, sha)
-
-
-# --------------------------------------------------
-# TABLET HELPERS
-# --------------------------------------------------
-
-def get_tablets(data, person_id, active=True):
-
-    tablets = data.get("tablets", {}).get(
-        person_id, []
-    )
-
-    if active:
-        return [
-            t for t in tablets
-            if t.get("active", True)
-        ]
-
-    return tablets
-
-
-def get_status(data, person_id, day, tablet_id, slot):
+def github_api_url():
+    config = github_settings()
 
     return (
+        f"https://api.github.com/repos/"
+        f"{config['owner']}/{config['repo']}/contents/"
+        f"{GITHUB_FILE_PATH}"
+    )
+
+
+# ============================================================
+# DATA NORMALIZATION
+# Preserves existing records and supports old boolean statuses.
+# ============================================================
+
+def normalize_data(data):
+    if not isinstance(data, dict):
+        data = empty_data()
+
+    data.setdefault("schema_version", 2)
+    data.setdefault("members", [])
+    data.setdefault("tablets", {})
+    data.setdefault("records", {})
+
+    if not isinstance(data["members"], list):
+        data["members"] = []
+
+    if not isinstance(data["tablets"], dict):
+        data["tablets"] = {}
+
+    if not isinstance(data["records"], dict):
+        data["records"] = {}
+
+    normalized_members = []
+
+    for member in data["members"]:
+        if isinstance(member, str):
+            normalized_members.append({
+                "id": str(uuid.uuid4()),
+                "name": member
+            })
+
+        elif isinstance(member, dict):
+            member.setdefault("id", str(uuid.uuid4()))
+            member.setdefault("name", "Unnamed")
+            normalized_members.append(member)
+
+    data["members"] = normalized_members
+
+    # Ensure each member has a tablet list.
+    for member in data["members"]:
+        member_id = str(member["id"])
+
+        if not isinstance(data["tablets"].get(member_id), list):
+            data["tablets"][member_id] = []
+
+        for tablet in data["tablets"][member_id]:
+            if not isinstance(tablet, dict):
+                continue
+
+            tablet.setdefault("id", str(uuid.uuid4()))
+            tablet.setdefault("name", "Unnamed tablet")
+            tablet.setdefault("active", True)
+
+            schedule = tablet.get("schedule", {})
+
+            if isinstance(schedule, list):
+                schedule = {
+                    slot: slot in schedule
+                    for slot in SLOTS
+                }
+
+            if not isinstance(schedule, dict):
+                schedule = {}
+
+            tablet["schedule"] = {
+                slot: bool(schedule.get(slot, False))
+                for slot in SLOTS
+            }
+
+    return data
+
+
+# ============================================================
+# LOAD DATA FROM GITHUB
+# ============================================================
+
+def load_from_github():
+    try:
+        response = requests.get(
+            github_api_url(),
+            headers=github_headers(),
+            params={"ref": github_settings()["branch"]},
+            timeout=30
+        )
+
+        if response.status_code == 404:
+            return empty_data(), None
+
+        response.raise_for_status()
+
+        file_info = response.json()
+        encoded_content = file_info["content"]
+
+        decoded_content = base64.b64decode(
+            encoded_content
+        ).decode("utf-8")
+
+        data = json.loads(decoded_content)
+
+        return normalize_data(data), file_info["sha"]
+
+    except Exception as error:
+        st.error(f"Unable to load GitHub data: {error}")
+        return None, None
+
+
+# ============================================================
+# SAVE DATA TO GITHUB
+# Includes SHA check to reduce accidental overwrites.
+# ============================================================
+
+def save_to_github(data, expected_sha):
+    try:
+        config = github_settings()
+        headers = github_headers()
+
+        # Check the latest GitHub version before writing.
+        latest = requests.get(
+            github_api_url(),
+            headers=headers,
+            params={"ref": config["branch"]},
+            timeout=30
+        )
+
+        if latest.status_code == 404:
+            latest_sha = None
+        else:
+            latest.raise_for_status()
+            latest_sha = latest.json().get("sha")
+
+        if latest_sha != expected_sha:
+            return False, None, (
+                "The GitHub file was changed by another user. "
+                "Reload the app before making another update. "
+                "Your unsaved change was not written to GitHub."
+            )
+
+        content = json.dumps(
+            data,
+            ensure_ascii=False,
+            indent=2
+        )
+
+        encoded_content = base64.b64encode(
+            content.encode("utf-8")
+        ).decode("utf-8")
+
+        payload = {
+            "message": "Update family tablet tracker",
+            "content": encoded_content,
+            "branch": config["branch"]
+        }
+
+        if latest_sha:
+            payload["sha"] = latest_sha
+
+        response = requests.put(
+            github_api_url(),
+            headers=headers,
+            json=payload,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        new_sha = response.json()["content"]["sha"]
+
+        return True, new_sha, None
+
+    except Exception as error:
+        return False, None, str(error)
+
+
+# ============================================================
+# SESSION STATE
+# ============================================================
+
+if "tracker_data" not in st.session_state:
+    loaded_data, loaded_sha = load_from_github()
+
+    if loaded_data is None:
+        st.stop()
+
+    st.session_state.tracker_data = loaded_data
+    st.session_state.github_sha = loaded_sha
+
+if "save_message" not in st.session_state:
+    st.session_state.save_message = ""
+
+if "save_error" not in st.session_state:
+    st.session_state.save_error = ""
+
+data = st.session_state.tracker_data
+
+
+# ============================================================
+# SAVE HELPER
+# ============================================================
+
+def commit_data():
+    current_data = st.session_state.tracker_data
+    expected_sha = st.session_state.github_sha
+
+    success, new_sha, error = save_to_github(
+        current_data,
+        expected_sha
+    )
+
+    if success:
+        st.session_state.github_sha = new_sha
+        st.session_state.save_message = "Changes saved to GitHub."
+        st.session_state.save_error = ""
+        return True
+
+    st.session_state.save_error = error
+    st.session_state.save_message = ""
+
+    return False
+
+
+# ============================================================
+# TIMESTAMP HELPERS
+# ============================================================
+
+def current_timestamp():
+    return datetime.now(TIMEZONE).isoformat(timespec="seconds")
+
+
+def format_timestamp(timestamp):
+    if not timestamp:
+        return "Time unavailable"
+
+    try:
+        parsed = datetime.fromisoformat(
+            str(timestamp).replace("Z", "+00:00")
+        )
+
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=TIMEZONE)
+        else:
+            parsed = parsed.astimezone(TIMEZONE)
+
+        return parsed.strftime("%d-%b-%Y %I:%M:%S %p")
+
+    except Exception:
+        return str(timestamp)
+
+
+# ============================================================
+# RECORD HELPERS
+# Supports both old boolean records and new timestamp records.
+# ============================================================
+
+def get_status_entry(day, member_id, tablet_id, slot):
+    entry = (
         data.get("records", {})
-        .get(day.isoformat(), {})
-        .get(person_id, {})
-        .get(tablet_id, {})
+        .get(day, {})
+        .get(str(member_id), {})
+        .get(str(tablet_id), {})
         .get(slot, False)
     )
 
+    if isinstance(entry, dict):
+        return bool(entry.get("taken", False)), entry.get("updated_at")
 
-def update_status(
-    data,
-    person_id,
-    day,
-    tablet_id,
-    slot,
-    status
-):
+    return bool(entry), None
 
-    data.setdefault("records", {})
-    data["records"].setdefault(day.isoformat(), {})
-    data["records"][day.isoformat()].setdefault(
-        person_id, {}
+
+def set_status(day, member_id, tablet_id, slot, taken):
+    records = st.session_state.tracker_data["records"]
+
+    records.setdefault(day, {})
+    records[day].setdefault(str(member_id), {})
+    records[day][str(member_id)].setdefault(str(tablet_id), {})
+
+    records[day][str(member_id)][str(tablet_id)][slot] = {
+        "taken": bool(taken),
+        "updated_at": current_timestamp()
+    }
+
+    commit_data()
+
+
+# ============================================================
+# CHECKBOX CALLBACK
+# ============================================================
+
+def checkbox_changed(day, member_id, tablet_id, slot, widget_key):
+    new_value = bool(st.session_state.get(widget_key, False))
+
+    set_status(
+        day,
+        member_id,
+        tablet_id,
+        slot,
+        new_value
     )
-    data["records"][day.isoformat()][person_id].setdefault(
-        tablet_id, {}
-    )
-
-    data["records"][day.isoformat()][person_id][tablet_id][slot] = (
-        status
-    )
 
 
-# --------------------------------------------------
-# LOAD APPLICATION
-# --------------------------------------------------
+# ============================================================
+# SIDEBAR
+# ============================================================
 
-st.title("💊 Daily Tablet Tracker")
+st.sidebar.title("⚙️ Settings")
 
-st.caption(
-    "Manage family members and track daily tablets."
-)
+with st.sidebar.expander("➕ Add Family Member", expanded=False):
 
-cfg = github_config()
-
-if "data" not in st.session_state:
-
-    with st.spinner("Loading records from GitHub..."):
-
-        try:
-            data, sha = load_data(cfg)
-
-            st.session_state["data"] = data
-            st.session_state["file_sha"] = sha
-
-        except Exception as e:
-            st.error(f"Unable to load data: {e}")
-            st.stop()
-
-
-data = st.session_state["data"]
-
-
-# --------------------------------------------------
-# SIDEBAR - ADD PERSON
-# --------------------------------------------------
-
-with st.sidebar:
-
-    st.header("👨‍👩‍👧 Family Management")
-
-    with st.expander("➕ Add New Person", expanded=False):
-
-        person_name = st.text_input(
-            "Person name",
-            key="add_person_name"
+    with st.form("add_member_form"):
+        new_member_name = st.text_input(
+            "Family member name"
         )
 
-        if st.button("Add Person", use_container_width=True):
+        add_member_clicked = st.form_submit_button(
+            "Add Member"
+        )
 
-            name = person_name.strip()
+        if add_member_clicked:
+            if new_member_name.strip():
 
-            if not name:
-                st.warning("Please enter a name.")
+                existing_names = [
+                    member["name"].strip().lower()
+                    for member in data["members"]
+                ]
 
-            elif any(
-                p["name"].casefold() == name.casefold()
-                for p in data["members"]
-            ):
-                st.warning("This person already exists.")
+                if new_member_name.strip().lower() in existing_names:
+                    st.warning("This family member already exists.")
 
-            else:
+                else:
+                    new_member_id = str(uuid.uuid4())
 
-                data["members"].append({
-                    "id": str(uuid.uuid4()),
-                    "name": name,
-                    "active": True
-                })
+                    data["members"].append({
+                        "id": new_member_id,
+                        "name": new_member_name.strip()
+                    })
 
-                try:
-                    commit(data, cfg)
-                    st.success("Person added!")
+                    data["tablets"][new_member_id] = []
+
+                    commit_data()
                     st.rerun()
 
-                except Exception as e:
-                    st.error(str(e))
+            else:
+                st.warning("Please enter a name.")
 
-    st.divider()
 
-    if st.button(
-        "🔄 Reload Latest Data",
+if st.sidebar.button("🔄 Reload Latest GitHub Data", use_container_width=True):
+    loaded_data, loaded_sha = load_from_github()
+
+    if loaded_data is not None:
+        st.session_state.tracker_data = loaded_data
+        st.session_state.github_sha = loaded_sha
+        st.session_state.save_error = ""
+        st.session_state.save_message = "Latest data loaded."
+        st.rerun()
+
+
+# ============================================================
+# BACKUP AND RESTORE
+# ============================================================
+
+st.sidebar.divider()
+st.sidebar.subheader("💾 Backup and Restore")
+
+backup_json = json.dumps(
+    data,
+    ensure_ascii=False,
+    indent=2
+)
+
+st.sidebar.download_button(
+    label="Download JSON Backup",
+    data=backup_json,
+    file_name="tablet_tracker_backup.json",
+    mime="application/json",
+    use_container_width=True
+)
+
+uploaded_backup = st.sidebar.file_uploader(
+    "Restore from JSON backup",
+    type=["json"]
+)
+
+if uploaded_backup is not None:
+
+    if st.sidebar.button(
+        "Restore Backup",
         use_container_width=True
     ):
 
         try:
-            latest, sha = load_data(cfg)
+            restored_data = json.load(uploaded_backup)
+            restored_data = normalize_data(restored_data)
 
-            st.session_state["data"] = latest
-            st.session_state["file_sha"] = sha
+            # Refresh SHA before restoring.
+            latest_data, latest_sha = load_from_github()
 
-            st.rerun()
+            if latest_data is None:
+                st.sidebar.error("Could not check the latest GitHub data.")
+            else:
+                st.session_state.tracker_data = restored_data
+                st.session_state.github_sha = latest_sha
 
-        except Exception as e:
-            st.error(str(e))
+                if commit_data():
+                    st.sidebar.success("Backup restored successfully.")
+                    st.rerun()
+                else:
+                    st.sidebar.error(
+                        st.session_state.save_error
+                    )
 
-    st.divider()
-
-    st.subheader("💾 Backup")
-
-    st.download_button(
-        "Download JSON Backup",
-        data=json.dumps(
-            data,
-            indent=4,
-            ensure_ascii=False
-        ),
-        file_name="tablet_tracker_backup.json",
-        mime="application/json",
-        use_container_width=True
-    )
-
-    backup = st.file_uploader(
-        "Restore JSON Backup",
-        type=["json"]
-    )
-
-    if backup is not None:
-
-        if st.button("Restore Backup"):
-
-            try:
-                restored = json.loads(
-                    backup.getvalue().decode("utf-8")
-                )
-
-                if not all(
-                    key in restored
-                    for key in ["members", "tablets", "records"]
-                ):
-                    raise ValueError("Invalid backup file.")
-
-                # Get the latest SHA before replacing the file.
-                _, latest_sha = load_data(cfg)
-
-                st.session_state["file_sha"] = latest_sha
-
-                save_data(cfg, restored, latest_sha)
-
-                st.session_state["data"] = restored
-
-                st.success("Backup restored successfully!")
-
-                st.rerun()
-
-            except Exception as e:
-                st.error(str(e))
+        except Exception as error:
+            st.sidebar.error(f"Invalid backup file: {error}")
 
 
-# --------------------------------------------------
-# MAIN PAGE - PERSON SELECTION
-# --------------------------------------------------
+# ============================================================
+# SAVE STATUS MESSAGES
+# ============================================================
 
-active_people = [
-    p for p in data["members"]
-    if p.get("active", True)
-]
+if st.session_state.save_message:
+    st.success(st.session_state.save_message)
 
-if not active_people:
+if st.session_state.save_error:
+    st.error(st.session_state.save_error)
 
-    st.info(
-        "No family members found. "
-        "Please add a person using the sidebar."
-    )
 
+# ============================================================
+# MAIN MEMBER SELECTION
+# ============================================================
+
+members = data["members"]
+
+if not members:
+    st.info("Add your first family member using the sidebar.")
     st.stop()
 
-
-st.subheader("👤 Select Family Member")
-
-person_lookup = {
-    p["id"]: p["name"]
-    for p in active_people
+member_options = {
+    member["name"]: str(member["id"])
+    for member in members
 }
 
-person_ids = list(person_lookup.keys())
+member_names = list(member_options.keys())
 
-if (
-    "selected_person" not in st.session_state
-    or st.session_state["selected_person"] not in person_ids
-):
-    st.session_state["selected_person"] = person_ids[0]
+if "selected_person" not in st.session_state:
+    st.session_state.selected_person = member_names[0]
 
-selected_person = st.selectbox(
-    "Choose person",
-    options=person_ids,
-    format_func=lambda x: person_lookup[x],
+if st.session_state.selected_person not in member_names:
+    st.session_state.selected_person = member_names[0]
+
+selected_person_name = st.selectbox(
+    "Select Family Member",
+    member_names,
     key="selected_person"
 )
 
-person = next(
-    p for p in active_people
-    if p["id"] == selected_person
-)
-
-st.divider()
+selected_member_id = member_options[selected_person_name]
 
 
-# --------------------------------------------------
+# ============================================================
 # TABS
-# --------------------------------------------------
+# ============================================================
 
 daily_tab, manage_tab, history_tab = st.tabs([
     "📅 Daily Checklist",
     "💊 Manage Tablets",
-    "📊 History"
+    "📜 History"
 ])
 
 
-# --------------------------------------------------
+# ============================================================
 # DAILY CHECKLIST
-# --------------------------------------------------
+# ============================================================
 
 with daily_tab:
 
-    st.subheader("Daily Tablet Checklist")
-
-    date_col, info_col = st.columns([1, 2])
-
-    with date_col:
-
-        selected_date = st.date_input(
-            "Select Date",
-            value=date.today(),
-            key="selected_date"
-        )
-
-    with info_col:
-
-        st.write("")
-        st.markdown(
-            f"**Person:** {person['name']}"
-        )
-
-    tablets = get_tablets(
-        data,
-        selected_person
+    st.subheader(
+        f"Daily Checklist — {selected_person_name}"
     )
 
-    doses = [
-        (t, slot)
-        for t in tablets
-        for slot in t.get("slots", [])
-        if slot in SLOTS
+    selected_day = st.date_input(
+        "Select date",
+        value=date.today(),
+        key="daily_selected_date"
+    )
+
+    day_key = selected_day.isoformat()
+
+    member_tablets = data["tablets"].get(
+        selected_member_id,
+        []
+    )
+
+    active_tablets = [
+        tablet for tablet in member_tablets
+        if tablet.get("active", True)
     ]
 
-    total = len(doses)
-
-    completed = sum(
-        get_status(
-            data,
-            selected_person,
-            selected_date,
-            tablet["id"],
-            slot
+    if not active_tablets:
+        st.info(
+            "No active tablets added for this family member. "
+            "Open Manage Tablets to add one."
         )
-        for tablet, slot in doses
-    )
 
-    pending = total - completed
+    else:
 
-    # --------------------------------------------------
-    # PROGRESS SUMMARY
-    # --------------------------------------------------
+        total_slots = 0
+        taken_slots = 0
+        pending_slots = 0
 
-    c1, c2, c3 = st.columns(3)
+        for tablet in active_tablets:
 
-    c1.metric(
-        "✅ Taken",
-        completed
-    )
+            schedule = tablet.get("schedule", {})
 
-    c2.metric(
-        "⏳ Pending",
-        pending
-    )
+            for slot in SLOTS:
+                if schedule.get(slot, False):
+                    total_slots += 1
 
-    percentage = (
-        round(completed / total * 100)
-        if total else 0
-    )
-
-    c3.metric(
-        "📈 Completion",
-        f"{percentage}%"
-    )
-
-    if total:
-        st.progress(completed / total)
-
-    st.divider()
-
-    # --------------------------------------------------
-    # TIME SLOT CHECKLISTS
-    # --------------------------------------------------
-
-    for slot in SLOTS:
-
-        slot_tablets = [
-            t for t in tablets
-            if slot in t.get("slots", [])
-        ]
-
-        with st.container(border=True):
-
-            st.subheader(f"🕒 {slot}")
-
-            if not slot_tablets:
-
-                st.caption(
-                    "No tablets scheduled for this time."
-                )
-
-            for tablet in slot_tablets:
-
-                tablet_id = tablet["id"]
-
-                old_status = get_status(
-                    data,
-                    selected_person,
-                    selected_date,
-                    tablet_id,
-                    slot
-                )
-
-                checkbox_key = (
-                    f"check_{selected_person}_"
-                    f"{selected_date}_{tablet_id}_{slot}"
-                )
-
-                new_status = st.checkbox(
-                    tablet["name"],
-                    value=old_status,
-                    key=checkbox_key
-                )
-
-                if new_status != old_status:
-
-                    try:
-
-                        update_status(
-                            data,
-                            selected_person,
-                            selected_date,
-                            tablet_id,
-                            slot,
-                            new_status
-                        )
-
-                        # Save immediately to GitHub.
-                        commit(data, cfg)
-
-                        # Recalculate progress immediately.
-                        st.rerun()
-
-                    except Exception as e:
-
-                        st.error(
-                            f"Unable to save this change: {e}"
-                        )
-
-                if tablet.get("instructions"):
-
-                    st.caption(
-                        tablet["instructions"]
+                    taken, _ = get_status_entry(
+                        day_key,
+                        selected_member_id,
+                        tablet["id"],
+                        slot
                     )
 
-    if not doses:
+                    if taken:
+                        taken_slots += 1
+                    else:
+                        pending_slots += 1
 
-        st.info(
-            "Please add tablets in the Manage Tablets section."
+        completion = (
+            (taken_slots / total_slots) * 100
+            if total_slots > 0 else 0
         )
 
+        col1, col2, col3 = st.columns(3)
 
-# --------------------------------------------------
+        col1.metric("Total", total_slots)
+        col2.metric("Taken", taken_slots)
+        col3.metric("Pending", pending_slots)
+
+        st.progress(
+            completion / 100,
+            text=f"Completion: {completion:.1f}%"
+        )
+
+        st.divider()
+
+        for tablet in active_tablets:
+
+            tablet_id = str(tablet["id"])
+            tablet_name = tablet["name"]
+            schedule = tablet.get("schedule", {})
+
+            scheduled_slots = [
+                slot for slot in SLOTS
+                if schedule.get(slot, False)
+            ]
+
+            if not scheduled_slots:
+                continue
+
+            with st.container(border=True):
+
+                st.markdown(f"### 💊 {tablet_name}")
+
+                columns = st.columns(len(scheduled_slots))
+
+                for index, slot in enumerate(scheduled_slots):
+
+                    taken, updated_at = get_status_entry(
+                        day_key,
+                        selected_member_id,
+                        tablet_id,
+                        slot
+                    )
+
+                    widget_key = (
+                        f"check_{day_key}_"
+                        f"{selected_member_id}_"
+                        f"{tablet_id}_{slot}"
+                    )
+
+                    with columns[index]:
+
+                        st.checkbox(
+                            slot,
+                            value=taken,
+                            key=widget_key,
+                            on_change=checkbox_changed,
+                            args=(
+                                day_key,
+                                selected_member_id,
+                                tablet_id,
+                                slot,
+                                widget_key
+                            )
+                        )
+
+                        if updated_at:
+                            st.caption(
+                                "Updated: "
+                                + format_timestamp(updated_at)
+                            )
+
+
+# ============================================================
 # MANAGE TABLETS
-# --------------------------------------------------
+# ============================================================
 
 with manage_tab:
 
     st.subheader(
-        f"💊 Tablets - {person['name']}"
+        f"Manage Tablets — {selected_person_name}"
     )
 
-    st.caption(
-        "You can change tablet names and schedules anytime. "
-        "Previous records are preserved."
-    )
+    # --------------------------------------------------------
+    # ADD TABLET
+    # --------------------------------------------------------
 
-    all_tablets = get_tablets(
-        data,
-        selected_person,
-        active=False
-    )
+    st.markdown("### ➕ Add New Tablet")
 
-    for tablet in all_tablets:
-
-        with st.container(border=True):
-
-            status = (
-                "Active"
-                if tablet.get("active", True)
-                else "Archived"
-            )
-
-            st.markdown(
-                f"**{tablet['name']}** · {status}"
-            )
-
-            st.caption(
-                " | ".join(tablet.get("slots", []))
-            )
-
-            with st.expander("Edit Tablet"):
-
-                new_name = st.text_input(
-                    "Tablet name",
-                    value=tablet["name"],
-                    key=f"name_{tablet['id']}"
-                )
-
-                new_slots = st.multiselect(
-                    "Time schedule",
-                    SLOTS,
-                    default=tablet.get("slots", []),
-                    key=f"slots_{tablet['id']}"
-                )
-
-                new_instructions = st.text_input(
-                    "Instructions",
-                    value=tablet.get("instructions", ""),
-                    key=f"note_{tablet['id']}"
-                )
-
-                col1, col2 = st.columns(2)
-
-                if col1.button(
-                    "Save Changes",
-                    key=f"save_{tablet['id']}"
-                ):
-
-                    if not new_name.strip():
-
-                        st.error(
-                            "Tablet name is required."
-                        )
-
-                    elif not new_slots:
-
-                        st.error(
-                            "Select at least one time slot."
-                        )
-
-                    else:
-
-                        tablet["name"] = new_name.strip()
-                        tablet["slots"] = new_slots
-                        tablet["instructions"] = (
-                            new_instructions.strip()
-                        )
-                        tablet["active"] = True
-
-                        try:
-                            commit(data, cfg)
-                            st.success("Updated!")
-                            st.rerun()
-
-                        except Exception as e:
-                            st.error(str(e))
-
-                if col2.button(
-                    "Archive Tablet",
-                    key=f"archive_{tablet['id']}"
-                ):
-
-                    tablet["active"] = False
-
-                    try:
-                        commit(data, cfg)
-                        st.rerun()
-
-                    except Exception as e:
-                        st.error(str(e))
-
-    st.divider()
-
-    st.subheader("➕ Add New Tablet")
-
-    with st.form("add_tablet_form", clear_on_submit=True):
+    with st.form("add_tablet_form"):
 
         tablet_name = st.text_input(
             "Tablet name"
         )
 
-        tablet_slots = st.multiselect(
+        tablet_schedule = st.multiselect(
             "Select schedule",
-            SLOTS
+            SLOTS,
+            default=["Morning"]
         )
 
-        instructions = st.text_input(
-            "Instructions (Optional)"
+        add_tablet_clicked = st.form_submit_button(
+            "Add Tablet"
         )
 
-        submitted = st.form_submit_button(
-            "Add Tablet",
-            type="primary"
-        )
-
-        if submitted:
+        if add_tablet_clicked:
 
             if not tablet_name.strip():
+                st.warning("Enter a tablet name.")
 
-                st.error("Enter tablet name.")
-
-            elif not tablet_slots:
-
-                st.error("Select at least one time slot.")
+            elif not tablet_schedule:
+                st.warning("Select at least one schedule.")
 
             else:
 
                 new_tablet = {
                     "id": str(uuid.uuid4()),
                     "name": tablet_name.strip(),
-                    "slots": tablet_slots,
-                    "instructions": instructions.strip(),
                     "active": True,
-                    "created_at": datetime.now().isoformat()
+                    "schedule": {
+                        slot: slot in tablet_schedule
+                        for slot in SLOTS
+                    }
                 }
 
-                data.setdefault(
-                    "tablets", {}
-                ).setdefault(
-                    selected_person, []
-                ).append(new_tablet)
+                data["tablets"].setdefault(
+                    selected_member_id,
+                    []
+                )
 
-                try:
+                data["tablets"][selected_member_id].append(
+                    new_tablet
+                )
 
-                    commit(data, cfg)
-
-                    st.success("Tablet added successfully!")
-
-                    st.rerun()
-
-                except Exception as e:
-                    st.error(str(e))
-
-
-# --------------------------------------------------
-# HISTORY
-# --------------------------------------------------
-
-with history_tab:
-
-    st.subheader(
-        f"📊 Tablet History - {person['name']}"
-    )
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        start_date = st.date_input(
-            "From Date",
-            value=date.today().replace(day=1),
-            key="history_start"
-        )
-
-    with col2:
-
-        end_date = st.date_input(
-            "To Date",
-            value=date.today(),
-            key="history_end"
-        )
-
-    if start_date > end_date:
-
-        st.error(
-            "From date cannot be after To date."
-        )
-
-    else:
-
-        rows = []
-
-        day = start_date
-
-        while day <= end_date:
-
-            for tablet in get_tablets(
-                data,
-                selected_person,
-                active=False
-            ):
-
-                for slot in tablet.get("slots", []):
-
-                    taken = get_status(
-                        data,
-                        selected_person,
-                        day,
-                        tablet["id"],
-                        slot
-                    )
-
-                    rows.append({
-                        "Date": day.strftime("%d-%m-%Y"),
-                        "Tablet": tablet["name"],
-                        "Time": slot,
-                        "Status": (
-                            "Taken"
-                            if taken
-                            else "Not marked"
-                        )
-                    })
-
-            day += timedelta(days=1)
-
-        if rows:
-
-            df = pd.DataFrame(rows)
-
-            st.dataframe(
-                df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-            taken_count = sum(
-                row["Status"] == "Taken"
-                for row in rows
-            )
-
-            st.metric(
-                "Total doses marked taken",
-                taken_count
-            )
-
-            st.download_button(
-                "Download History CSV",
-                df.to_csv(index=False).encode("utf-8"),
-                "tablet_history.csv",
-                "text/csv"
-            )
-
-        else:
-
-            st.info(
-                "No historical records available."
-            )
-
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.divider()
-
-st.caption(
-    "💾 Data is stored in your GitHub JSON file. "
-    "This application records the marks entered by users. "
-    "Follow the prescribed medication schedule from your doctor."
-)
+   
