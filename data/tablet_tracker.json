@@ -126,6 +126,17 @@
           "Afternoon": true,
           "Night": false
         }
+      },
+      {
+        "id": "a7e99d6b-b399-4b8a-812a-84fb0852dc02",
+        "name": "Calcium",
+        "description": "After lunch and dinner",
+        "active": true,
+        "schedule": {
+          "Morning": false,
+          "Afternoon": true,
+          "Night": true
+        }
       }
     ],
     "fae84c7c-0cb0-4add-9448-61a884921acd": [
