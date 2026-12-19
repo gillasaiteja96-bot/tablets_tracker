@@ -1,9 +1,10 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "members": [
     {
       "id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
-      "name": "Hema"
+      "name": "Hema",
+      "active": true
     }
   ],
   "tablets": {
@@ -13,44 +14,44 @@
         "name": "Domaxy",
         "description": "Before breakfast",
         "active": true,
-        "schedule": {
-          "Morning": true,
-          "Afternoon": false,
-          "Night": false
-        }
+        "schedule": [
+          "Morning",
+          "Afternoon",
+          "Night"
+        ]
       },
       {
         "id": "663e1d77-8514-4089-a395-50ff992736b7",
         "name": "Iron",
         "description": "1 hour gap for food and 2 hour gap for dairy products",
         "active": true,
-        "schedule": {
-          "Morning": true,
-          "Afternoon": false,
-          "Night": false
-        }
+        "schedule": [
+          "Morning",
+          "Afternoon",
+          "Night"
+        ]
       },
       {
         "id": "355db425-19ff-4c67-bc8e-14a06cbb2f85",
         "name": "Calcium",
         "description": "After food",
         "active": true,
-        "schedule": {
-          "Morning": false,
-          "Afternoon": true,
-          "Night": true
-        }
+        "schedule": [
+          "Morning",
+          "Afternoon",
+          "Night"
+        ]
       },
       {
         "id": "9811825c-f108-46df-8a7a-0731143d3f31",
         "name": "D3",
         "description": "After food",
         "active": true,
-        "schedule": {
-          "Morning": false,
-          "Afternoon": false,
-          "Night": true
-        }
+        "schedule": [
+          "Morning",
+          "Afternoon",
+          "Night"
+        ]
       }
     ]
   },
@@ -71,6 +72,10 @@
           "Morning": {
             "taken": true,
             "updated_at": "2026-12-19T21:56:28+05:30"
+          },
+          "Afternoon": {
+            "taken": true,
+            "updated_at": "2026-12-19T22:15:28+05:30"
           }
         },
         "663e1d77-8514-4089-a395-50ff992736b7": {
@@ -101,5 +106,98 @@
         }
       }
     }
-  }
+  },
+  "history": [
+    {
+      "id": "4bf533ac-82fc-437b-812e-e80210a255c1",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "0d96fd47-45de-48df-96ee-18152d3ea3e7",
+      "member_name": "Hema",
+      "tablet_name": "Domaxy",
+      "description": "Before breakfast",
+      "scheduled_date": "2026-12-18",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-19T21:55:45+05:30",
+      "legacy": true
+    },
+    {
+      "id": "522658b0-20d7-4963-bb2d-4403ec30ee77",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "0d96fd47-45de-48df-96ee-18152d3ea3e7",
+      "member_name": "Hema",
+      "tablet_name": "Domaxy",
+      "description": "Before breakfast",
+      "scheduled_date": "2026-12-19",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-19T21:56:28+05:30",
+      "legacy": true
+    },
+    {
+      "id": "a66a38d4-5b51-4118-a071-df880f55f993",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "663e1d77-8514-4089-a395-50ff992736b7",
+      "member_name": "Hema",
+      "tablet_name": "Iron",
+      "description": "1 hour gap for food and 2 hour gap for dairy products",
+      "scheduled_date": "2026-12-19",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-19T22:03:54+05:30",
+      "legacy": true
+    },
+    {
+      "id": "2da833a9-65d5-4931-aee3-28ecc4d50d8d",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "355db425-19ff-4c67-bc8e-14a06cbb2f85",
+      "member_name": "Hema",
+      "tablet_name": "Calcium",
+      "description": "After food",
+      "scheduled_date": "2026-12-19",
+      "slot": "Afternoon",
+      "taken": true,
+      "updated_at": "2026-12-19T22:03:57+05:30",
+      "legacy": true
+    },
+    {
+      "id": "db610591-cff0-403d-ba82-8e8acf957011",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "355db425-19ff-4c67-bc8e-14a06cbb2f85",
+      "member_name": "Hema",
+      "tablet_name": "Calcium",
+      "description": "After food",
+      "scheduled_date": "2026-12-19",
+      "slot": "Night",
+      "taken": true,
+      "updated_at": "2026-12-19T22:08:34+05:30",
+      "legacy": true
+    },
+    {
+      "id": "855fed8c-1f12-452a-b8d4-8d20dd9e4c81",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "0d96fd47-45de-48df-96ee-18152d3ea3e7",
+      "member_name": "Hema",
+      "tablet_name": "Domaxy",
+      "description": "Before breakfast",
+      "scheduled_date": "2026-12-20",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-19T22:08:07+05:30",
+      "legacy": true
+    },
+    {
+      "id": "eee86ad9-d8c2-4a88-941d-614e1f42a948",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "0d96fd47-45de-48df-96ee-18152d3ea3e7",
+      "member_name": "Hema",
+      "tablet_name": "Domaxy",
+      "description": "Before breakfast",
+      "scheduled_date": "2026-12-19",
+      "slot": "Afternoon",
+      "taken": true,
+      "updated_at": "2026-12-19T22:15:28+05:30",
+      "legacy": false
+    }
+  ]
 }
