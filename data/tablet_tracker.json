@@ -96,6 +96,13 @@
                     "Afternoon": true
                 }
             }
+        },
+        "2026-12-18": {
+            "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": {
+                "1e03f042-6ad5-4665-9f30-2efdfdd1bed5": {
+                    "Morning": true
+                }
+            }
         }
     }
 }
