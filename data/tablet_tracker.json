@@ -189,6 +189,16 @@
           }
         }
       }
+    },
+    "2026-12-15": {
+      "2d8bcdd2-0e74-4ace-b563-f3c258456b54": {
+        "0d96fd47-45de-48df-96ee-18152d3ea3e7": {
+          "Morning": {
+            "taken": true,
+            "updated_at": "2026-12-19T22:25:04+05:30"
+          }
+        }
+      }
     }
   },
   "history": [
@@ -463,6 +473,19 @@
       "slot": "Night",
       "taken": true,
       "updated_at": "2026-12-19T22:22:58+05:30",
+      "legacy": false
+    },
+    {
+      "id": "0b1da3a8-885d-4df4-ac53-bb04ed04820a",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "0d96fd47-45de-48df-96ee-18152d3ea3e7",
+      "member_name": "Hema",
+      "tablet_name": "Domaxy",
+      "description": "Before breakfast",
+      "scheduled_date": "2026-12-15",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-19T22:25:04+05:30",
       "legacy": false
     }
   ]
