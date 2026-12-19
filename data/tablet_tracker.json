@@ -1,114 +1,162 @@
 {
-    "version": 1,
-    "members": [
-        {
-            "id": "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a",
-            "name": "Hema",
-            "active": true
-        },
-        {
-            "id": "fae84c7c-0cb0-4add-9448-61a884921acd",
-            "name": "Saiteja",
-            "active": true
-        }
-    ],
-    "tablets": {
-        "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": [
-            {
-                "id": "1e03f042-6ad5-4665-9f30-2efdfdd1bed5",
-                "name": "Domaxy",
-                "slots": [
-                    "Morning"
-                ],
-                "instructions": "Before food",
-                "active": true,
-                "created_at": "2026-12-19T14:16:43"
-            },
-            {
-                "id": "4ec11c27-e66e-4cac-8ff7-9575882fb9ae",
-                "name": "Iron",
-                "slots": [
-                    "Morning"
-                ],
-                "instructions": "1 hour gap and dairy product 2 hour gap",
-                "active": true,
-                "created_at": "2026-12-19T14:17:16"
-            },
-            {
-                "id": "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1",
-                "name": "Calcium",
-                "slots": [
-                    "Afternoon"
-                ],
-                "instructions": "After lunch",
-                "active": true,
-                "created_at": "2026-12-19T14:17:32"
-            },
-            {
-                "id": "14cb078b-8832-4004-a628-ec928b039e30",
-                "name": "Calcium",
-                "slots": [
-                    "Night"
-                ],
-                "instructions": "After dinner",
-                "active": true,
-                "created_at": "2026-12-19T14:17:44"
-            },
-            {
-                "id": "30f46362-3b93-4bad-8178-a54af6b28145",
-                "name": "D3",
-                "slots": [
-                    "Night"
-                ],
-                "instructions": "After dinner",
-                "active": true,
-                "created_at": "2026-12-19T14:17:55"
-            }
-        ],
-        "fae84c7c-0cb0-4add-9448-61a884921acd": [
-            {
-                "id": "03bb6583-6023-498a-9277-c287b2375aed",
-                "name": "Pan D",
-                "slots": [
-                    "Morning"
-                ],
-                "instructions": "Before breakfast",
-                "active": true,
-                "created_at": "2026-12-19T15:01:16"
-            }
-        ]
+  "version": 1,
+  "members": [
+    {
+      "id": "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a",
+      "name": "Hema",
+      "active": true
     },
-    "records": {
-        "2026-12-19": {
-            "fae84c7c-0cb0-4add-9448-61a884921acd": {
-                "03bb6583-6023-498a-9277-c287b2375aed": {
-                    "Morning": false
-                }
-            },
-            "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": {
-                "1e03f042-6ad5-4665-9f30-2efdfdd1bed5": {
-                    "Morning": true
-                },
-                "4ec11c27-e66e-4cac-8ff7-9575882fb9ae": {
-                    "Morning": true
-                },
-                "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1": {
-                    "Afternoon": true
-                }
-            }
-        },
-        "2026-12-18": {
-            "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": {
-                "1e03f042-6ad5-4665-9f30-2efdfdd1bed5": {
-                    "Morning": true
-                },
-                "4ec11c27-e66e-4cac-8ff7-9575882fb9ae": {
-                    "Morning": true
-                },
-                "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1": {
-                    "Afternoon": true
-                }
-            }
-        }
+    {
+      "id": "fae84c7c-0cb0-4add-9448-61a884921acd",
+      "name": "Saiteja",
+      "active": true
     }
+  ],
+  "tablets": {
+    "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": [
+      {
+        "id": "1e03f042-6ad5-4665-9f30-2efdfdd1bed5",
+        "name": "Domaxy",
+        "slots": [
+          "Morning"
+        ],
+        "instructions": "Before food",
+        "active": true,
+        "created_at": "2026-12-19T14:16:43",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      },
+      {
+        "id": "4ec11c27-e66e-4cac-8ff7-9575882fb9ae",
+        "name": "Iron",
+        "slots": [
+          "Morning"
+        ],
+        "instructions": "1 hour gap and dairy product 2 hour gap",
+        "active": true,
+        "created_at": "2026-12-19T14:17:16",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      },
+      {
+        "id": "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1",
+        "name": "Calcium",
+        "slots": [
+          "Afternoon"
+        ],
+        "instructions": "After lunch",
+        "active": true,
+        "created_at": "2026-12-19T14:17:32",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      },
+      {
+        "id": "14cb078b-8832-4004-a628-ec928b039e30",
+        "name": "Calcium",
+        "slots": [
+          "Night"
+        ],
+        "instructions": "After dinner",
+        "active": true,
+        "created_at": "2026-12-19T14:17:44",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      },
+      {
+        "id": "30f46362-3b93-4bad-8178-a54af6b28145",
+        "name": "D3",
+        "slots": [
+          "Night"
+        ],
+        "instructions": "After dinner",
+        "active": true,
+        "created_at": "2026-12-19T14:17:55",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      },
+      {
+        "id": "88029e40-f642-4f65-9e62-e814493eed23",
+        "name": "Domaxy",
+        "description": "Before breakfast",
+        "active": true,
+        "schedule": {
+          "Morning": true,
+          "Afternoon": false,
+          "Night": false
+        }
+      }
+    ],
+    "fae84c7c-0cb0-4add-9448-61a884921acd": [
+      {
+        "id": "03bb6583-6023-498a-9277-c287b2375aed",
+        "name": "Pan D",
+        "slots": [
+          "Morning"
+        ],
+        "instructions": "Before breakfast",
+        "active": true,
+        "created_at": "2026-12-19T15:01:16",
+        "description": "",
+        "schedule": {
+          "Morning": false,
+          "Afternoon": false,
+          "Night": false
+        }
+      }
+    ]
+  },
+  "records": {
+    "2026-12-19": {
+      "fae84c7c-0cb0-4add-9448-61a884921acd": {
+        "03bb6583-6023-498a-9277-c287b2375aed": {
+          "Morning": false
+        }
+      },
+      "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": {
+        "1e03f042-6ad5-4665-9f30-2efdfdd1bed5": {
+          "Morning": true
+        },
+        "4ec11c27-e66e-4cac-8ff7-9575882fb9ae": {
+          "Morning": true
+        },
+        "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1": {
+          "Afternoon": true
+        }
+      }
+    },
+    "2026-12-18": {
+      "814008a6-a8bb-44ca-a0e5-70a7ed2fa38a": {
+        "1e03f042-6ad5-4665-9f30-2efdfdd1bed5": {
+          "Morning": true
+        },
+        "4ec11c27-e66e-4cac-8ff7-9575882fb9ae": {
+          "Morning": true
+        },
+        "61c9c1fc-e4d6-4e3a-97a1-46251f0151f1": {
+          "Afternoon": true
+        }
+      }
+    }
+  },
+  "schema_version": 2
 }
