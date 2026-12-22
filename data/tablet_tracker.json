@@ -50,6 +50,16 @@
         "schedule": [
           "Night"
         ]
+      },
+      {
+        "id": "a90ffec9-81d2-451c-b95f-569bfe89e4a7",
+        "name": "Protein Biscuits",
+        "description": "1 time",
+        "active": true,
+        "schedule": [
+          "Morning",
+          "Night"
+        ]
       }
     ]
   },
