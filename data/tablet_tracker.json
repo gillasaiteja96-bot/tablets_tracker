@@ -61,6 +61,17 @@
           "Night"
         ]
       }
+    ],
+    "c24b71fa-c3e3-4d87-9d3a-21fd00605108": [
+      {
+        "id": "48207d6a-e77d-40ac-b7f8-f8d81d0d0d81",
+        "name": "Bala",
+        "description": "",
+        "active": true,
+        "schedule": [
+          "Night"
+        ]
+      }
     ]
   },
   "records": {
