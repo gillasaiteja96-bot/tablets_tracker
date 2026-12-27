@@ -508,6 +508,12 @@
             "taken": true,
             "updated_at": "2026-12-27T22:01:41+05:30"
           }
+        },
+        "a90ffec9-81d2-451c-b95f-569bfe89e4a7": {
+          "Morning": {
+            "taken": true,
+            "updated_at": "2026-12-27T22:07:39+05:30"
+          }
         }
       }
     }
@@ -1681,6 +1687,19 @@
       "slot": "Night",
       "taken": true,
       "updated_at": "2026-12-27T22:01:41+05:30",
+      "legacy": false
+    },
+    {
+      "id": "25b4fd90-d82f-48f1-beeb-c2b86a0918bb",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "a90ffec9-81d2-451c-b95f-569bfe89e4a7",
+      "member_name": "Hema",
+      "tablet_name": "Protein Biscuits",
+      "description": "1 time",
+      "scheduled_date": "2026-12-27",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-27T22:07:39+05:30",
       "legacy": false
     }
   ]
