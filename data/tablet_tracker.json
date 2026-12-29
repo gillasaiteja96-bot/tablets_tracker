@@ -566,6 +566,12 @@
             "taken": true,
             "updated_at": "2026-12-29T06:49:48+05:30"
           }
+        },
+        "663e1d77-8514-4089-a395-50ff992736b7": {
+          "Morning": {
+            "taken": true,
+            "updated_at": "2026-12-29T08:49:39+05:30"
+          }
         }
       }
     }
@@ -1856,6 +1862,19 @@
       "slot": "Morning",
       "taken": true,
       "updated_at": "2026-12-29T06:49:48+05:30",
+      "legacy": false
+    },
+    {
+      "id": "35e265de-8f9f-47aa-9227-8b1b1154a6a3",
+      "member_id": "2d8bcdd2-0e74-4ace-b563-f3c258456b54",
+      "tablet_id": "663e1d77-8514-4089-a395-50ff992736b7",
+      "member_name": "Hema",
+      "tablet_name": "Iron",
+      "description": "1 hour gap for food and 2 hour gap for dairy products",
+      "scheduled_date": "2026-12-29",
+      "slot": "Morning",
+      "taken": true,
+      "updated_at": "2026-12-29T08:49:39+05:30",
       "legacy": false
     }
   ]
